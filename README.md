@@ -19,7 +19,7 @@ Open TaskWave. A tray icon appears:
 - **Left click:** settings
 - **Right click:** pause or exit
 
-The settings window only shows the options that apply to the selected style and color mode.
+The settings window only shows the options that apply to the selected style and color mode. Right click a slider to reset it.
 Settings are saved to `%APPDATA%\Kiisum!\TaskWave\settings.json`.
 
 ## Styles

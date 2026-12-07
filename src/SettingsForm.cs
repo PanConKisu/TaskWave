@@ -49,27 +49,27 @@ sealed class SettingsForm : Form
 
         When(() => !ByLevel(), PresetRow());
         ColorRow();
-        When(ByLevel, LevelRow("Low level", () => _s.LowColor, v => _s.LowColor = v, () => _s.LowLevel, v => _s.LowLevel = v));
-        When(ByLevel, LevelRow("Mid level", () => _s.MidColor, v => _s.MidColor = v, () => _s.MidLevel, v => _s.MidLevel = v));
-        When(ByLevel, LevelRow("High level", () => _s.HighColor, v => _s.HighColor = v, () => _s.HighLevel, v => _s.HighLevel = v));
+        When(ByLevel, LevelRow("Low level", () => _s.LowColor, v => _s.LowColor = v, s => s.LowLevel, v => _s.LowLevel = v));
+        When(ByLevel, LevelRow("Mid level", () => _s.MidColor, v => _s.MidColor = v, s => s.MidLevel, v => _s.MidLevel = v));
+        When(ByLevel, LevelRow("High level", () => _s.HighColor, v => _s.HighColor = v, s => s.HighLevel, v => _s.HighLevel = v));
 
-        Slider("Sensitivity", -20, 40, () => _s.SensitivityDb, v => _s.SensitivityDb = v, v => $"{v:+0;-0;0} dB");
+        Slider("Sensitivity", -20, 40, s => s.SensitivityDb, v => _s.SensitivityDb = v, v => $"{v:+0;-0;0} dB");
         When(() => Style(VisualStyle.Barras, VisualStyle.Montaña),
-            Slider("Smoothing", 0, 100, () => _s.Smoothing, v => _s.Smoothing = v, v => $"{v}%"));
+            Slider("Smoothing", 0, 100, s => s.Smoothing, v => _s.Smoothing = v, v => $"{v}%"));
 
-        var density = Slider("Bar count", 16, 256, () => _s.Bars, v => _s.Bars = v, v => $"{v}");
+        var density = Slider("Bar count", 16, 256, s => s.Bars, v => _s.Bars = v, v => $"{v}");
         When(() => Style(VisualStyle.Barras, VisualStyle.Montaña, VisualStyle.Onda), density);
         _reload.Add(() => density[0].Text = _s.Style == VisualStyle.Barras ? "Bar count" : "Detail");
 
         When(() => Style(VisualStyle.Barras),
-            Slider("Bar gap", 0, 12, () => _s.Gap, v => _s.Gap = v, v => $"{v} px"));
+            Slider("Bar gap", 0, 12, s => s.Gap, v => _s.Gap = v, v => $"{v} px"));
         When(() => Style(VisualStyle.Waveform),
-            Slider("Samples", 512, 16384, () => _s.WaveSamples, v => _s.WaveSamples = v, v => $"{v}"));
+            Slider("Samples", 512, 16384, s => s.WaveSamples, v => _s.WaveSamples = v, v => $"{v}"));
         When(() => Style(VisualStyle.Cinta),
-            Slider("History", 2, WaveHistory.MaxSeconds, () => _s.HistorySeconds, v => _s.HistorySeconds = v, v => $"{v} s"));
+            Slider("History", 2, WaveHistory.MaxSeconds, s => s.HistorySeconds, v => _s.HistorySeconds = v, v => $"{v} s"));
 
-        Slider("Height", 8, 300, () => _s.Height, v => _s.Height = v, v => $"{v} px");
-        Slider("Opacity", 10, 100, () => _s.Opacity, v => _s.Opacity = v, v => $"{v}%");
+        Slider("Height", 8, 300, s => s.Height, v => _s.Height = v, v => $"{v} px");
+        Slider("Opacity", 10, 100, s => s.Opacity, v => _s.Opacity = v, v => $"{v}%");
         Choice("Position", ["Behind the taskbar", "On top (translucent)"], () => (int)_s.Layer, v => _s.Layer = (LayerMode)v);
         Choice("Frame rate", ["30 FPS", "60 FPS"], () => _s.Fps >= 60 ? 1 : 0, v => _s.Fps = v == 1 ? 60 : 30);
 
@@ -139,7 +139,7 @@ sealed class SettingsForm : Form
         Row(label, box);
     }
 
-    TrackBar CreateBar(int min, int max, int width, Func<int> get, Action<int> set, Func<int, string> format, Label value)
+    TrackBar CreateBar(int min, int max, int width, Func<Settings, int> get, Action<int> set, Func<int, string> format, Label value)
     {
         var bar = new TrackBar { Minimum = min, Maximum = max, TickStyle = TickStyle.None, Width = width, AutoSize = false, Height = 28 };
         bar.ValueChanged += (_, _) =>
@@ -147,19 +147,20 @@ sealed class SettingsForm : Form
             value.Text = format(bar.Value);
             if (!_loading) { set(bar.Value); Apply(); }
         };
-        _reload.Add(() => { bar.Value = Math.Clamp(get(), min, max); value.Text = format(bar.Value); });
+        _reload.Add(() => { bar.Value = Math.Clamp(get(_s), min, max); value.Text = format(bar.Value); });
+        bar.MouseUp += (_, e) => { if (e.Button == MouseButtons.Right) bar.Value = get(new Settings()); };
         return bar;
     }
 
     static Label ValueLabel() => new() { AutoSize = false, Width = 60, Anchor = AnchorStyles.Left };
 
-    Control[] Slider(string label, int min, int max, Func<int> get, Action<int> set, Func<int, string> format)
+    Control[] Slider(string label, int min, int max, Func<Settings, int> get, Action<int> set, Func<int, string> format)
     {
         var value = ValueLabel();
         return Row(label, CreateBar(min, max, 220, get, set, format, value), value);
     }
 
-    Control[] LevelRow(string label, Func<string> getColor, Action<string> setColor, Func<int> get, Action<int> set)
+    Control[] LevelRow(string label, Func<string> getColor, Action<string> setColor, Func<Settings, int> get, Action<int> set)
     {
         var panel = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
         panel.Controls.Add(Swatch(getColor, setColor, 34));
