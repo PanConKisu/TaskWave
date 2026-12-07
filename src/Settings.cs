@@ -37,8 +37,9 @@ sealed class Settings
     public bool AllMonitors { get; set; } = true;
     public int Fps { get; set; } = 60;
 
-    static string FilePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TaskWave", "settings.json");
+    static string AppData => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+    static string FilePath => Path.Combine(AppData, "Kiisum!", "TaskWave", "settings.json");
+    static string OldFilePath => Path.Combine(AppData, "TaskWave", "settings.json");
 
     static readonly JsonSerializerOptions Json = new()
     {
@@ -52,6 +53,12 @@ sealed class Settings
     {
         try
         {
+            if (!Exists && File.Exists(OldFilePath))
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+                File.Move(OldFilePath, FilePath);
+                Directory.Delete(Path.GetDirectoryName(OldFilePath)!);
+            }
             if (Exists) return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Json) ?? new();
         }
         catch (Exception e) when (e is IOException or JsonException) { }

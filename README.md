@@ -4,15 +4,23 @@ An audio visualizer that lives behind the Windows taskbar.
 
 A silly idea I had years ago, finally turned into real code.
 
+## Download
+
+Get `TaskWave-Setup-<version>.exe` from the [releases](https://github.com/PanConKisu/TaskWave/releases)
+page and run it. It installs into `C:\Program Files\Kiisum!\TaskWave` and already includes .NET.
+There is also a portable zip that needs no installation.
+
+The installer is not code-signed, so Windows SmartScreen may warn you: **More info → Run anyway**.
+
 ## Usage
 
-Run `dist\TaskWave.exe`. A tray icon appears:
+Open TaskWave. A tray icon appears:
 
 - **Left click:** settings
 - **Right click:** pause or exit
 
 The settings window only shows the options that apply to the selected style and color mode.
-Settings are saved to `%APPDATA%\TaskWave\settings.json`.
+Settings are saved to `%APPDATA%\Kiisum!\TaskWave\settings.json`.
 
 ## Styles
 

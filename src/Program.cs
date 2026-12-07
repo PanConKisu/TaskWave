@@ -2,7 +2,7 @@ namespace TaskWave;
 
 static class Program
 {
-    const string Id = "TaskWave-6f1c2a";
+    const string Id = "Kiisum.TaskWave";
 
     [STAThread]
     static void Main(string[] args)
