@@ -1,0 +1,93 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Win32;
+
+namespace TaskWave;
+
+enum VisualStyle { Barras, Montaña, Onda, Waveform, Cinta }
+enum ColorMode { GradienteHorizontal, GradienteVertical, Arcoiris, Solido, PorNivel }
+enum LayerMode { Detras, Encima }
+
+sealed class Settings
+{
+    public VisualStyle Style { get; set; } = VisualStyle.Barras;
+    public ColorMode Colors { get; set; } = ColorMode.GradienteHorizontal;
+    public LayerMode Layer { get; set; } = LayerMode.Detras;
+
+    public string Color1 { get; set; } = "#FF3CAC";
+    public string Color2 { get; set; } = "#784BA0";
+    public string Color3 { get; set; } = "#2BD2FF";
+
+    public string LowColor { get; set; } = "#2EE66B";
+    public string MidColor { get; set; } = "#FFE13B";
+    public string HighColor { get; set; } = "#FF3B3B";
+    public int LowLevel { get; set; } = 30;
+    public int MidLevel { get; set; } = 65;
+    public int HighLevel { get; set; } = 95;
+
+    public int SensitivityDb { get; set; } = 6;
+    public int Smoothing { get; set; } = 35;
+    public int Height { get; set; } = 48;
+    public int Opacity { get; set; } = 90;
+    public int Bars { get; set; } = 96;
+    public int Gap { get; set; } = 3;
+    public int WaveSamples { get; set; } = 4096;
+    public int HistorySeconds { get; set; } = 8;
+    public bool Mirror { get; set; }
+    public bool AllMonitors { get; set; } = true;
+    public int Fps { get; set; } = 60;
+
+    static string FilePath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "TaskWave", "settings.json");
+
+    static readonly JsonSerializerOptions Json = new()
+    {
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter() },
+    };
+
+    public static bool Exists => File.Exists(FilePath);
+
+    public static Settings Load()
+    {
+        try
+        {
+            if (Exists) return JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Json) ?? new();
+        }
+        catch (Exception e) when (e is IOException or JsonException) { }
+        return new();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+            File.WriteAllText(FilePath, JsonSerializer.Serialize(this, Json));
+        }
+        catch (IOException) { }
+    }
+
+    public static Color Parse(string hex)
+    {
+        try { return ColorTranslator.FromHtml(hex); }
+        catch (Exception) { return Color.White; }
+    }
+
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    public static bool StartWithWindows
+    {
+        get
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key?.GetValue("TaskWave") != null;
+        }
+        set
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            if (value) key.SetValue("TaskWave", $"\"{Environment.ProcessPath}\"");
+            else key.DeleteValue("TaskWave", false);
+        }
+    }
+}
