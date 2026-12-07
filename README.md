@@ -1,5 +1,8 @@
 # TaskWave
 
+> # ✨ [TranslucentTB](https://github.com/TranslucentTB/TranslucentTB) is highly recommended! ✨
+> Set it to **Clear** to see TaskWave in all its glory behind your taskbar.
+
 An audio visualizer that lives behind the Windows taskbar.
 
 A silly idea I had years ago, finally turned into real code.
