@@ -38,7 +38,8 @@ sealed class TrayApp : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => ExitThread());
 
-        _tray = new NotifyIcon { Icon = CreateIcon(), Text = "TaskWave", ContextMenuStrip = menu, Visible = true };
+        _tray = new NotifyIcon { Icon = CreateIcon(_settings.TrayIcon), Text = "TaskWave", ContextMenuStrip = menu, Visible = true };
+        _iconStyle = _settings.TrayIcon;
         _tray.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) ShowSettings(); };
 
         ThreadPool.RegisterWaitForSingleObject(showSignal, (_, _) => _ui.BeginInvoke(ShowSettings), null, -1, false);
@@ -49,20 +50,36 @@ sealed class TrayApp : ApplicationContext
     {
         if (_form == null || _form.IsDisposed)
         {
-            _form = new SettingsForm(_settings, _visualizer.Refresh);
+            _form = new SettingsForm(_settings, () => { _visualizer.Refresh(); UpdateIcon(); });
             _form.Show();
         }
         _form.WindowState = FormWindowState.Normal;
         _form.Activate();
     }
 
-    static Icon CreateIcon()
+    TrayIconStyle _iconStyle;
+
+    void UpdateIcon()
+    {
+        if (_iconStyle == _settings.TrayIcon) return;
+        _iconStyle = _settings.TrayIcon;
+        var old = _tray.Icon;
+        _tray.Icon = CreateIcon(_iconStyle);
+        old?.Dispose();
+    }
+
+    static Icon CreateIcon(TrayIconStyle style)
     {
         using var bitmap = new Bitmap(32, 32);
         using (var g = Graphics.FromImage(bitmap))
         {
             int[] heights = [14, 26, 20, 30];
-            Color[] colors = [Color.DeepPink, Color.MediumOrchid, Color.MediumSlateBlue, Color.DeepSkyBlue];
+            Color[] colors = style switch
+            {
+                TrayIconStyle.White => [Color.White, Color.White, Color.White, Color.White],
+                TrayIconStyle.Black => [Color.Black, Color.Black, Color.Black, Color.Black],
+                _ => [Color.DeepPink, Color.MediumOrchid, Color.MediumSlateBlue, Color.DeepSkyBlue],
+            };
             for (int i = 0; i < 4; i++)
             {
                 using var brush = new SolidBrush(colors[i]);

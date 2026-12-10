@@ -101,7 +101,7 @@ static class Renderer
     }
 
     static Color Mix(Color a, Color b, float t) => Color.FromArgb(
-        (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
+        (int)(a.A + (b.A - a.A) * t), (int)(a.R + (b.R - a.R) * t), (int)(a.G + (b.G - a.G) * t), (int)(a.B + (b.B - a.B) * t));
 
     static Brush LevelGradient(Size size, Settings s)
     {
@@ -172,10 +172,14 @@ static class Renderer
         g.FillPolygon(brush, points, FillMode.Winding);
     }
 
-    static float LevelAt(float[] levels, int i, int count, bool mirror)
+    static float LevelAt(float[] levels, int i, int count, Settings s)
     {
-        if (!mirror) return levels[i];
-        float distance = Math.Abs(i - (count - 1) / 2f) / ((count - 1) / 2f);
+        if (!s.Mirror) return levels[i];
+        float x = (float)i / (count - 1);
+        float spread = (1 - Math.Clamp(s.MirrorPosition, 0, 100) / 100f) * 0.5f;
+        float nearest = Math.Abs(Math.Abs(x - 0.5f) - spread);
+        float farthest = Math.Max(0.5f - spread, spread);
+        float distance = farthest > 0 ? Math.Min(1, nearest / farthest) : 0;
         return levels[(int)(distance * (levels.Length - 1))];
     }
 
@@ -186,7 +190,7 @@ static class Renderer
         g.SmoothingMode = SmoothingMode.None;
         for (int i = 0; i < levels.Length; i++)
         {
-            float h = LevelAt(levels, i, levels.Length, s.Mirror) * size.Height;
+            float h = LevelAt(levels, i, levels.Length, s) * size.Height;
             if (h >= 1) g.FillRectangle(brush, i * step + (step - width) / 2, size.Height - h, width, h);
         }
     }
@@ -197,7 +201,7 @@ static class Renderer
         var points = new PointF[n];
         for (int i = 0; i < n; i++)
             points[i] = new PointF(i * (size.Width - 1f) / (n - 1),
-                size.Height - LevelAt(levels, i, n, s.Mirror) * (size.Height - 2));
+                size.Height - LevelAt(levels, i, n, s) * (size.Height - 2));
 
         using var path = new GraphicsPath();
         path.AddCurve(points, 0.4f);

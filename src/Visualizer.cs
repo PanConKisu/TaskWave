@@ -48,6 +48,8 @@ sealed class Visualizer : IDisposable
         bool audible = _demo ? FillDemo(_spectrum.Samples, (float)now) : _audio.ReadLatest(_spectrum.Samples);
         if (audible && !Paused) { _quietSince = now; _asleep = false; }
 
+        if (_settings.Priority) _asleep = false;
+        Native.SetPriority(_settings.Priority);
         _timer.Interval = _asleep ? 100 : _settings.Fps >= 60 ? 15 : 31;
         if (_asleep) return;
         _lastFrame = now;

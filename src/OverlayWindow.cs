@@ -30,13 +30,15 @@ sealed class OverlayWindow : NativeWindow, IDisposable
     public void Sync(Settings s)
     {
         bool show = false;
-        if (Native.IsWindowVisible(Taskbar) && Native.GetWindowRect(Taskbar, out var r))
+        if ((s.Priority || Native.IsWindowVisible(Taskbar)) && Native.GetWindowRect(Taskbar, out var r))
         {
             var bar = r.ToRectangle();
             var screen = Screen.FromHandle(Taskbar);
             var onScreen = Rectangle.Intersect(bar, screen.Bounds);
+            if (s.Priority && onScreen.Height <= 8)
+                onScreen = Rectangle.FromLTRB(screen.Bounds.Left, screen.Bounds.Bottom - 1, screen.Bounds.Right, screen.Bounds.Bottom);
 
-            if (onScreen.Height > 8 && !Native.IsFullscreenOn(screen))
+            if (s.Priority || (onScreen.Height > 8 && !Native.IsFullscreenOn(screen)))
             {
                 float scale = Native.GetDpiForWindow(Taskbar) / 96f;
                 int h = Math.Clamp((int)(s.Height * scale), 8, screen.Bounds.Height);

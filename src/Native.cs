@@ -75,6 +75,26 @@ static class Native
         return list;
     }
 
+    [StructLayout(LayoutKind.Sequential)] struct PowerThrottling { public uint Version, ControlMask, StateMask; }
+    [DllImport("kernel32.dll")] static extern bool SetProcessInformation(IntPtr process, int infoClass, ref PowerThrottling info, int size);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    [DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
+    [DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
+
+    static bool? _priority;
+
+    public static void SetPriority(bool on)
+    {
+        if (_priority == on) return;
+        bool wasOn = _priority == true;
+        _priority = on;
+        var throttling = new PowerThrottling { Version = 1, ControlMask = 1 | 4, StateMask = on ? 0u : 1u };
+        SetProcessInformation(GetCurrentProcess(), 4, ref throttling, Marshal.SizeOf<PowerThrottling>());
+        System.Diagnostics.Process.GetCurrentProcess().PriorityClass =
+            on ? System.Diagnostics.ProcessPriorityClass.AboveNormal : System.Diagnostics.ProcessPriorityClass.Normal;
+        if (on) timeBeginPeriod(1); else if (wasOn) timeEndPeriod(1);
+    }
+
     public static bool IsFullscreenOn(Screen screen)
     {
         var fg = GetForegroundWindow();

@@ -7,6 +7,7 @@ namespace TaskWave;
 enum VisualStyle { Barras, Montaña, Onda, Waveform, Cinta }
 enum ColorMode { GradienteHorizontal, GradienteVertical, Arcoiris, Solido, PorNivel }
 enum LayerMode { Detras, Encima }
+enum TrayIconStyle { Color, White, Black }
 
 sealed class Settings
 {
@@ -34,6 +35,9 @@ sealed class Settings
     public int WaveSamples { get; set; } = 4096;
     public int HistorySeconds { get; set; } = 8;
     public bool Mirror { get; set; }
+    public int MirrorPosition { get; set; } = 100;
+    public TrayIconStyle TrayIcon { get; set; } = TrayIconStyle.Color;
+    public bool Priority { get; set; }
     public bool AllMonitors { get; set; } = true;
     public int Fps { get; set; } = 60;
 
@@ -77,8 +81,17 @@ sealed class Settings
 
     public static Color Parse(string hex)
     {
+        var digits = hex.TrimStart('#');
+        if (digits.Length == 8 && uint.TryParse(digits, System.Globalization.NumberStyles.HexNumber, null, out uint argb))
+            return Color.FromArgb(unchecked((int)argb));
         try { return ColorTranslator.FromHtml(hex); }
         catch (Exception) { return Color.White; }
+    }
+
+    public static string ToHex(Color c)
+    {
+        var rgb = $"{c.R:X2}{c.G:X2}{c.B:X2}";
+        return c.A == 255 ? $"#{rgb}" : $"#{c.A:X2}{rgb}";
     }
 
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";

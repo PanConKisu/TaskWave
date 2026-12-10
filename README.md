@@ -23,6 +23,11 @@ Open TaskWave. A tray icon appears:
 - **Right click:** pause or exit
 
 The settings window only shows the options that apply to the selected style and color mode. Right click a slider to reset it.
+Colors can be semi-transparent (Opacity in the color picker). The tray icon can be colorful, white or black.
+
+**Priority mode** keeps TaskWave drawing at all times: it never sleeps, ignores fullscreen apps and taskbar
+changes from tools like Windhawk, and asks Windows not to throttle it. It uses a bit more CPU.
+
 Settings are saved to `%APPDATA%\Kiisum!\TaskWave\settings.json`.
 
 ## Styles

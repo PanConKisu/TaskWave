@@ -74,7 +74,12 @@ sealed class SettingsForm : Form
         Choice("Frame rate", ["30 FPS", "60 FPS"], () => _s.Fps >= 60 ? 1 : 0, v => _s.Fps = v == 1 ? 60 : 30);
 
         When(() => Style(VisualStyle.Barras, VisualStyle.Montaña),
-            Check("Mirror (bass in the center)", () => _s.Mirror, v => _s.Mirror = v));
+            Check("Mirror", () => _s.Mirror, v => _s.Mirror = v));
+        When(() => Style(VisualStyle.Barras, VisualStyle.Montaña) && _s.Mirror,
+            Slider("Bass position", 0, 100, s => s.MirrorPosition, v => _s.MirrorPosition = v,
+                v => v == 100 ? "Center" : v == 0 ? "Sides" : $"{v}%"));
+        Choice("Tray icon", ["Colorful", "White", "Black"], () => (int)_s.TrayIcon, v => _s.TrayIcon = (TrayIconStyle)v);
+        Check("Priority mode (never pause or hide)", () => _s.Priority, v => _s.Priority = v);
         Check("Show on all monitors", () => _s.AllMonitors, v => _s.AllMonitors = v);
         Check("Start with Windows", () => Settings.StartWithWindows, v => Settings.StartWithWindows = v);
 
@@ -211,14 +216,15 @@ sealed class SettingsForm : Form
     Button Swatch(Func<string> get, Action<string> set, int width = 68)
     {
         var button = new Button { Width = width, Height = 26, FlatStyle = FlatStyle.Flat };
+        button.Paint += (_, e) => ColorPicker.PaintSwatch(e.Graphics, button.ClientRectangle, Settings.Parse(get()));
         button.Click += (_, _) =>
         {
-            using var dialog = new ColorDialog { Color = Settings.Parse(get()), FullOpen = true };
-            if (dialog.ShowDialog(this) != DialogResult.OK) return;
-            set($"#{dialog.Color.R:X2}{dialog.Color.G:X2}{dialog.Color.B:X2}");
+            using var picker = new ColorPicker(Settings.Parse(get()));
+            if (picker.ShowDialog(this) != DialogResult.OK) return;
+            set(Settings.ToHex(picker.Color));
             Apply();
         };
-        _reload.Add(() => button.BackColor = Settings.Parse(get()));
+        _reload.Add(button.Invalidate);
         return button;
     }
 }
