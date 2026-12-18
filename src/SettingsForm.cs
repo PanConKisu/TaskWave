@@ -146,7 +146,7 @@ sealed class SettingsForm : Form
         When(Barred, Slider("Running bar sensitivity", 0, 300, s => s.BarSensitivity, v => _s.BarSensitivity = v, Strength));
         When(() => _s.Advanced && _s.Background,
             Slider("Background brightness", 25, 200, s => s.BackgroundBrightness, v => _s.BackgroundBrightness = v, v => $"{v}%"));
-        When(() => _s.Advanced && _s.Background,
+        When(() => _s.Background,
             Slider("Background opacity", 0, 100, s => s.BackgroundOpacity, v => _s.BackgroundOpacity = v, v => $"{v}%"));
 
         Header("App");
